@@ -1,0 +1,166 @@
+{
+  "ok": true,
+  "reference": {
+    "all": {
+      "total": 500000,
+      "returned": 50,
+      "equal": true
+    },
+    "timeout": {
+      "total": 4261,
+      "returned": 50,
+      "equal": true
+    },
+    "cacheHit": {
+      "total": 48744,
+      "returned": 50,
+      "equal": true
+    },
+    "paymentErrors": {
+      "total": 4260,
+      "returned": 50,
+      "equal": true
+    },
+    "connectionTimeout": {
+      "total": 3388,
+      "returned": 50,
+      "equal": true
+    },
+    "noMatch": {
+      "total": 0,
+      "returned": 0,
+      "equal": true
+    }
+  },
+  "parameters": {
+    "count": 500000,
+    "seed": 20260608,
+    "clients": 4,
+    "limit": 50,
+    "queryCount": 6,
+    "warmupRounds": 10,
+    "measurementRounds": 250,
+    "python": "3.9.25",
+    "heap": "2g",
+    "latency": "request to decoded JSON, nearest rank",
+    "throughput": "verified responses per wall second including validation"
+  },
+  "warmup": {
+    "attempts": 240,
+    "samples": 240,
+    "verified": 240,
+    "mismatches": 0,
+    "failures": 0,
+    "errors": {},
+    "p50Ms": 3.5224,
+    "p95Ms": 22.0594,
+    "p99Ms": 53.5543,
+    "avgBytes": 11575.608333333334
+  },
+  "summary": {
+    "attempts": 6000,
+    "samples": 6000,
+    "verified": 6000,
+    "mismatches": 0,
+    "failures": 0,
+    "errors": {},
+    "p50Ms": 1.8826,
+    "p95Ms": 12.9736,
+    "p99Ms": 14.932,
+    "avgBytes": 11574.638166666668,
+    "elapsedMs": 6164.9627,
+    "qps": 973.2418981221086
+  },
+  "queries": {
+    "all": {
+      "q": "",
+      "service": "",
+      "level": "",
+      "attempts": 1000,
+      "samples": 1000,
+      "verified": 1000,
+      "mismatches": 0,
+      "failures": 0,
+      "errors": {},
+      "p50Ms": 12.2665,
+      "p95Ms": 15.0514,
+      "p99Ms": 17.5184,
+      "avgBytes": 13176.322
+    },
+    "timeout": {
+      "q": "timeout",
+      "service": "",
+      "level": "",
+      "attempts": 1000,
+      "samples": 1000,
+      "verified": 1000,
+      "mismatches": 0,
+      "failures": 0,
+      "errors": {},
+      "p50Ms": 1.2992,
+      "p95Ms": 2.3701,
+      "p99Ms": 3.1839,
+      "avgBytes": 13659.591
+    },
+    "cacheHit": {
+      "q": "cache hit",
+      "service": "",
+      "level": "",
+      "attempts": 1000,
+      "samples": 1000,
+      "verified": 1000,
+      "mismatches": 0,
+      "failures": 0,
+      "errors": {},
+      "p50Ms": 5.1599,
+      "p95Ms": 6.749,
+      "p99Ms": 8.554,
+      "avgBytes": 12107.466
+    },
+    "paymentErrors": {
+      "q": "",
+      "service": "payments",
+      "level": "ERROR",
+      "attempts": 1000,
+      "samples": 1000,
+      "verified": 1000,
+      "mismatches": 0,
+      "failures": 0,
+      "errors": {},
+      "p50Ms": 2.0031,
+      "p95Ms": 3.1502,
+      "p99Ms": 3.7958,
+      "avgBytes": 13663.512
+    },
+    "connectionTimeout": {
+      "q": "connection timeout",
+      "service": "",
+      "level": "",
+      "attempts": 1000,
+      "samples": 1000,
+      "verified": 1000,
+      "mismatches": 0,
+      "failures": 0,
+      "errors": {},
+      "p50Ms": 1.4098,
+      "p95Ms": 2.6151,
+      "p99Ms": 3.365,
+      "avgBytes": 13773.398
+    },
+    "noMatch": {
+      "q": "missingterm",
+      "service": "",
+      "level": "",
+      "attempts": 1000,
+      "samples": 1000,
+      "verified": 1000,
+      "mismatches": 0,
+      "failures": 0,
+      "errors": {},
+      "p50Ms": 0.7767,
+      "p95Ms": 1.7741,
+      "p99Ms": 2.8503,
+      "avgBytes": 3067.54
+    }
+  }
+}

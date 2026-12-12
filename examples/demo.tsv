@@ -1,0 +1,21 @@
+1	1780886400000	gateway	INFO	a420cafe01	checkout accepted order=O401 收到结算请求
+2	1780886400011	auth	DEBUG	a420cafe01	session cache hit 命中登录缓存
+3	1780886400028	orders	INFO	a420cafe01	cart validated 校验购物车
+4	1780886400032	gateway	INFO	b730feed02	checkout accepted order=O402 收到结算请求
+5	1780886400042	inventory	INFO	a420cafe01	stock reserved 库存预留成功
+6	1780886400042	auth	DEBUG	b730feed02	session cache miss 登录缓存未命中
+7	1780886400052	auth	INFO	b730feed02	session loaded from database
+8	1780886400066	orders	INFO	b730feed02	cart validated 校验购物车
+9	1780886400075	inventory	WARN	b730feed02	reservation rejected 库存不足
+10	1780886400078	gateway	WARN	b730feed02	checkout conflict status=409 订单未创建
+11	1780886400301	gateway	INFO	c240beef03	checkout accepted order=O403 收到结算请求
+12	1780886400309	auth	INFO	c240beef03	session cache hit
+13	1780886400317	orders	INFO	c240beef03	cart validated
+14	1780886400324	inventory	INFO	c240beef03	stock reserved
+15	1780886400478	payments	INFO	c240beef03	charge authorized 支付成功
+16	1780886400490	gateway	INFO	c240beef03	checkout completed status=200
+17	1780886401242	payments	ERROR	a420cafe01	provider connection timeout during charge 支付超时
+18	1780886401370	payments	WARN	a420cafe01	retry charge with idempotency key 发起重试
+19	1780886402570	payments	ERROR	a420cafe01	charge timeout retry exhausted 支付重试超时
+20	1780886402591	inventory	INFO	a420cafe01	stock reservation released 库存已释放
+21	1780886402598	gateway	ERROR	a420cafe01	provider unavailable status=503 结算失败

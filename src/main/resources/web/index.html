@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>日志检索 · TraceLoom</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="stack" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="levelIcon" viewBox="0 0 24 24"><path d="M4 19h2v-3H4zM11 19h2v-9h-2zM18 19h2V4h-2z"/></symbol>
+    <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13c0 4.5 16 4.5 16 0v-13M4 12c0 4.5 16 4.5 16 0"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.6 6M4 4v7h7"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 20V9m6 11V4m6 16v-7m6 7V7" stroke-width="3"/></symbol>
+    <symbol id="rowsIcon" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3" stroke-width="2.5"/></symbol>
+    <symbol id="traceIcon" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M9 5h9a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 0 0 7h9"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="enter" viewBox="0 0 24 24"><path d="M21 5v10H4m5-5-5 5 5 5"/></symbol>
+    <symbol id="speed" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 36 36" width="36" height="36" fill="none" stroke-linecap="round" stroke-width="4">
+          <path stroke="#43e2cb" d="M4 8h28M4 17h8l4-5m8 0-8 12H4"/>
+          <path stroke="#8f9dff" d="M32 16h-4L18 30M32 24h-3l-4 6"/>
+        </svg>TraceLoom
+      </div>
+      <h1>日志检索</h1>
+      <div class="indicator" id="connection" role="status">正在连接</div>
+      <button id="statsOpen" class="outline" disabled><svg aria-hidden="true"><use href="#database"/></svg>索引概览</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="filters">
+      <div class="controls">
+        <div class="keyword">
+          <svg aria-hidden="true"><use href="#find"/></svg>
+          <input type="search" id="q" aria-label="检索内容" placeholder="搜索关键词或 Trace ID" autocomplete="off" spellcheck="false">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <label class="select">
+          <svg aria-hidden="true"><use href="#stack"/></svg>
+          <select id="service" aria-label="服务"><option value="">全部服务</option></select>
+          <svg aria-hidden="true"><use href="#down"/></svg>
+        </label>
+        <label class="select">
+          <svg aria-hidden="true"><use href="#levelIcon"/></svg>
+          <select id="level" aria-label="日志级别"><option value="">全部级别</option></select>
+          <svg aria-hidden="true"><use href="#down"/></svg>
+        </label>
+        <label class="select time">
+          <svg aria-hidden="true"><use href="#clock"/></svg>
+          <select id="period" aria-label="时间范围">
+            <option value="">全部时间</option>
+            <option value="15">最近 15 分钟</option>
+            <option value="60">最近 1 小时</option>
+            <option value="360">最近 6 小时</option>
+            <option value="1440">最近 24 小时</option>
+            <option value="custom">自定义时间</option>
+          </select>
+          <svg aria-hidden="true"><use href="#down"/></svg>
+        </label>
+        <button id="submit" class="primary" disabled>检索 <svg aria-hidden="true"><use href="#enter"/></svg></button>
+      </div>
+      <div id="custom" hidden>
+        <label>起始 UTC <input type="datetime-local" id="from" step="0.001"></label>
+        <label>结束 UTC（不含）<input type="datetime-local" id="to" step="0.001"></label>
+      </div>
+      <div class="tools">
+        <div class="presets">
+          <span>快捷检索</span>
+          <button type="button" data-query>timeout</button>
+          <button type="button" data-query>connection timeout</button>
+          <button type="button" data-query>retry</button>
+        </div>
+        <button type="button" id="clear" class="link"><svg aria-hidden="true"><use href="#reset"/></svg>重置</button>
+        <label class="switch">
+          <input type="checkbox" id="compare" role="switch"><span aria-hidden="true"></span>对照全量扫描
+        </label>
+      </div>
+    </form>
+    <div id="trail" hidden>
+      <svg aria-hidden="true"><use href="#traceIcon"/></svg>
+      <span id="trailLabel"></span>
+      <button class="link" id="back">返回上次检索</button>
+    </div>
+    <div id="error" role="alert" hidden>
+      <span id="reason"></span><button class="link" id="retry">重试</button>
+    </div>
+    <div id="data" aria-busy="true">
+      <section class="panel plot" aria-labelledby="plotTitle">
+        <div class="sectionHead">
+          <h2 id="plotTitle"><svg aria-hidden="true"><use href="#chart"/></svg><span id="plotLabel">命中趋势</span></h2>
+          <span class="muted" id="range"></span>
+          <div id="legend"></div>
+        </div>
+        <div id="graph" aria-label="按时间和日志级别堆叠，点击柱形可查看对应区间" role="group">
+          <div id="axis"></div><div id="bars"></div><div id="ticks"></div>
+          <div id="tooltip" hidden></div>
+        </div>
+        <div id="timeline" hidden>
+          <div id="lanes" role="group" aria-label="按服务排列的日志事件，点击事件查看详情" aria-describedby="traceNote"></div>
+          <p id="traceNote"></p>
+        </div>
+      </section>
+      <section class="panel results" aria-labelledby="resultTitle">
+        <div class="sectionHead">
+          <h2 id="resultTitle"><svg aria-hidden="true"><use href="#rowsIcon"/></svg>检索结果</h2>
+          <span id="count" class="count" aria-live="polite">正在载入</span>
+          <div class="metrics">
+            <span>候选日志 <strong id="examined">—</strong></span>
+            <span><svg aria-hidden="true"><use href="#speed"/></svg>检索耗时 <strong id="elapsed">—</strong></span>
+          </div>
+        </div>
+        <div id="compareRow" hidden>
+          <span>全量扫描 <strong id="scanned">—</strong> 条</span>
+          <span>扫描耗时 <strong id="scanTime">—</strong></span>
+          <span id="ratio"></span>
+          <span id="equal"></span>
+        </div>
+        <div class="head columns" aria-hidden="true">
+          <span>时间 <small>UTC</small></span><span>级别</span><span>服务</span>
+          <span>日志内容</span><span>Trace ID</span>
+        </div>
+        <div id="rows" aria-label="日志列表"></div>
+        <footer><span id="shown"></span><button class="link" id="more" hidden>加载更多</button></footer>
+      </section>
+    </div>
+    <aside>时间统一使用 UTC，最近时段以索引中的最新日志为准。检索耗时不含时间分桶与网络传输。</aside>
+  </main>
+
+  <dialog id="stats" aria-labelledby="statsTitle">
+    <div class="sectionHead">
+      <h2 id="statsTitle"><svg aria-hidden="true"><use href="#database"/></svg>索引概览</h2>
+      <button data-close aria-label="关闭概览"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <dl id="statsList"></dl>
+  </dialog>
+  <dialog id="details" aria-labelledby="detailsTitle">
+    <div class="sectionHead">
+      <h2 id="detailsTitle"><svg aria-hidden="true"><use href="#rowsIcon"/></svg>日志详情</h2>
+      <button data-close aria-label="关闭详情"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <dl id="detailsList"></dl>
+    <h3>日志内容</h3>
+    <pre id="message"></pre>
+    <button class="primary" id="trace"><svg aria-hidden="true"><use href="#traceIcon"/></svg>查看同一 Trace 的全部日志</button>
+  </dialog>
+</body>
+</html>
