@@ -33,7 +33,7 @@ Omit `--open` to start only the server. The default dataset has 100,000 events. 
 
 1. With the 500,000-event setup above, enable **对照全量扫描** and click `timeout`. The query matches 4,261 events. Click a nonempty histogram bar to narrow the time range. Reset and try `connection timeout` to intersect two terms.
 2. Click a result to see its details and follow its trace. Alternatively, search for `trace:47553a7d8ebd488d` to see nine events across five services. The timeline places each event relative to the first returned timestamp. This offset measures time between logged events, not the duration of a service call.
-3. Load the smaller bilingual fixture with the first command below. Search for `支付 超时`, choose `payments` and `ERROR`, and expect two results. The second command exports a separate generated dataset to a new file. It refuses to overwrite existing files.
+3. Load the smaller bilingual fixture with the first command below. Search for `支付 超时`, choose `payments` and `ERROR`, and expect two results. To narrow one request to its retry, clear the filters and enter `trace:a420cafe01 支付 超时 retry`. Only event 19 remains on the timeline. The second command exports a separate generated dataset to a new file. It refuses to overwrite existing files.
 
 ```sh
 java -jar dist/TraceLoom.jar --file examples/demo.tsv --open
@@ -49,7 +49,7 @@ Supply a headerless UTF-8 TSV with six tab-separated fields in this order: `id`,
 - Service names start with a Unicode letter or decimal digit. They can also contain dots, underscores and hyphens, up to 64 characters. Valid levels are INFO, WARN, ERROR and DEBUG.
 - Trace IDs begin with an ASCII letter or digit and can include dots, underscores, colons and hyphens, up to 128 characters. Messages cannot be blank or contain control characters.
 - Imports are limited to 256 MiB, one million rows and 16,384 Unicode code points per row. High cardinality or long messages may require more than 2 GiB of heap even below these limits.
-- Normal searches match terms in the message and trace ID. The tokenizer lowercases Unicode letters, keeps digits and separates individual Han characters. All terms must match, in any order. Use `trace:<ID>` for exact, case-sensitive matching with delimiters preserved.
+- Normal searches match terms in the message and trace ID. The tokenizer lowercases Unicode letters, keeps digits and separates individual Han characters. All terms must match, in any order. Use `trace:<ID>` at the start of a query for an exact, case-sensitive ID match. Add space-separated terms after the ID to keep only events that match every term. Service, level and time filters still apply.
 - Queries read an immutable startup snapshot. Restart the process to load a different file. The service has no sign-in and is intended for trusted local use. Keep it on loopback and redact sensitive logs before using them.
 
 ## HTTP API
@@ -65,7 +65,7 @@ curl "http://127.0.0.1:8180/api/search?q=trace%3A47553a7d8ebd488d&histogram=fals
 
 | Parameter | Behavior |
 | --- | --- |
-| q | Up to 512 characters. Empty selects all events |
+| q | Up to 512 characters. Empty selects all events. A leading `trace:<ID>` can be followed by keywords |
 | service, level | Optional case-sensitive exact filters |
 | from, to | Milliseconds, inclusive start and exclusive end. Defaults cover the entire snapshot |
 | limit | 1–200 rows, default 50, newest timestamp and largest ID first |

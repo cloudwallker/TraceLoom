@@ -95,6 +95,10 @@ public final class IndexTest {
         expect(index, all("trace:T-02"));
         expect(index, all("trace:t_02"));
         expect(index, all("trace:cache"));
+        expect(index, all("trace:t-02   Cache 用户 超时"), 7L);
+        expect(index, all("trace:T-02 Cache"));
+        expect(index, all("trace:t-02 CACHE hit"));
+        expect(index, all("trace:rt_03 miss 𠀀"), 8L);
         expect(index, all("Rt_03 miss 𠀀"), 8L);
         expect(index, all("用户 时 超"), 7L);
         expect(index, all("失败 åNGSTRÖM"), 2L);
@@ -175,6 +179,7 @@ public final class IndexTest {
                 case 3 -> "trace " + pick(random, WORDS) + " " + pick(random, WORDS);
                 case 4 -> "db-db API";
                 case 5 -> pick(random, WORDS) + "." + pick(random, WORDS);
+                case 6 -> "trace:trace-" + random.nextInt(90) + " " + pick(random, WORDS);
                 default -> pick(random, WORDS);
             };
             long from = random.nextBoolean() ? -100 : random.nextInt(850) - 100;
