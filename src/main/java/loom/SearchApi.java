@@ -2,7 +2,9 @@ package loom;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.PriorityQueue;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,7 +15,7 @@ import java.util.stream.Collectors;
 final class SearchApi {
     private static final List<String> LEVELS = List.of("INFO", "WARN", "ERROR", "DEBUG");
     private static final Set<String> PARAMETERS = Set.of(
-            "q", "service", "level", "from", "to", "limit", "compare", "histogram");
+            "q", "service", "level", "from", "to", "limit", "compare", "histogram", "topServices");
     private final LogIndex index;
     private final long first, end;
     final String stats;
@@ -112,6 +114,7 @@ final class SearchApi {
             throw new IllegalArgumentException("请至少输入一个有效词项");
         boolean compare = flag(p, "compare", false);
         boolean histogram = flag(p, "histogram", true);
+        int topServices = (int) number(p, "topServices", 0, 1, 20);
 
         long started = System.nanoTime();
         Result result = index.search(q);
@@ -127,7 +130,7 @@ final class SearchApi {
                     .append(",\"total\":").append(scan.total()).append(",\"elapsedMicros\":")
                     .append(micros).append(",\"equal\":").append(equal).append("}");
         }
-        if (histogram) appendHistogram(q, out);
+        if (histogram || topServices > 0) appendAggregates(q, out, histogram, topServices);
         out.append(",\"hits\":[");
         int i = 0;
         for (Event event : result.hits()) {
@@ -139,16 +142,28 @@ final class SearchApi {
 
     // Keep aggregation separate: the exact count of a single posting list can be
     // computed in O(log n), while its chart visits all matching rows.
-    private void appendHistogram(Query q, StringBuilder out) {
+    private void appendAggregates(Query q, StringBuilder out, boolean histogram, int topServices) {
         long begin = System.nanoTime();
         long span = q.to() - q.from();
-        int bins = (int)Math.min(48L, span);
+        int bins = histogram ? (int)Math.min(48L, span) : 0;
+        Map<String, ServiceCounts> services = new HashMap<>();
         int[][] counts = new int[bins][LEVELS.size()];
         index.search(q, event -> {
-            int i = (int) ((event.timestamp() - q.from()) * bins / span);
-            counts[i][LEVELS.indexOf(event.level())]++;
+            if (histogram) {
+                int i = (int) ((event.timestamp() - q.from()) * bins / span);
+                counts[i][LEVELS.indexOf(event.level())]++;
+            }
+            if (topServices > 0) {
+                ServiceCounts service = services.computeIfAbsent(event.service(), ServiceCounts::new);
+                service.total++;
+                if (event.level().equals("ERROR")) service.errors++;
+            }
         });
-        out.append(",\"histogramMicros\":").append((System.nanoTime() - begin) / 1000.0);
+        if (topServices > 0) appendServices(out, services, topServices);
+        double micros = (System.nanoTime() - begin) / 1000.0;
+        if (topServices > 0) out.append(",\"aggregationMicros\":").append(micros);
+        if (!histogram) return;
+        out.append(",\"histogramMicros\":").append(micros);
         out.append(",\"histogram\":[");
         for (int i = 0; i < bins; i++) {
             if (i > 0) out.append(',');
@@ -159,5 +174,26 @@ final class SearchApi {
             out.append('}');
         }
         out.append(']');
+    }
+
+    private static final class ServiceCounts {
+        final String name;
+        int total, errors;
+        ServiceCounts(String name) { this.name = name; }
+    }
+
+    private static void appendServices(StringBuilder out, Map<String, ServiceCounts> services, int limit) {
+        Comparator<ServiceCounts> bestFirst = Comparator.comparingInt((ServiceCounts s) -> s.total)
+                .reversed().thenComparing(s -> s.name);
+        // Keep only the requested leaders in the heap, with the weakest at its head.
+        var leaders = new PriorityQueue<>(limit, bestFirst.reversed());
+        for (ServiceCounts service : services.values()) {
+            if (leaders.size() == limit && bestFirst.compare(service, leaders.element()) >= 0) continue;
+            if (leaders.size() == limit) leaders.remove();
+            leaders.add(service);
+        }
+        out.append(",\"topServices\":").append(leaders.stream().sorted(bestFirst)
+                .map(s -> "{\"service\":" + quote(s.name) + ",\"total\":" + s.total + ",\"errors\":" + s.errors + "}")
+                .collect(Collectors.joining(",", "[", "]")));
     }
 }

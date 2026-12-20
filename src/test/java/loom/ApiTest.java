@@ -38,6 +38,22 @@ public final class ApiTest {
             }
             check(seen == span && bins == Math.min(span,48), "accuracy past top-k");
         }
+        SearchApi services = new SearchApi(List.of(
+                new Event(1,1000,"zeta","ERROR","A","timeout"),
+                new Event(2,1001,"beta","INFO","A","timeout"),
+                new Event(3,1001,"alpha","ERROR","A","timeout"),
+                new Event(4,1002,"zeta","WARN","A","timeout"),
+                new Event(5,1003,"beta","ERROR","B","timeout"),
+                new Event(6,1004,"alpha","ERROR","A","retry")), "file");
+        String top = services.search("q=trace:A+timeout&limit=1&topServices=2&compare=true");
+        check(top.contains("\"topServices\":[{\"service\":\"zeta\",\"total\":2,\"errors\":1}," +
+                "{\"service\":\"alpha\",\"total\":1,\"errors\":1}]"), "count past limit and break ties by name");
+        check(top.contains("\"histogram\":[") && top.contains("\"equal\":true"), "shared aggregation");
+        String filteredTop = services.search("level=ERROR&from=1001&to=1003&topServices=3&histogram=false");
+        check(filteredTop.contains("\"topServices\":[{\"service\":\"alpha\",\"total\":1,\"errors\":1}]") &&
+                !filteredTop.contains("histogram"), "time and severity filtering without histogram");
+        check(services.search("q=absent&topServices=1").contains("\"topServices\":[]"), "empty ranking");
+        check(!services.search("").contains("topServices"), "aggregation is opt-in");
         try (LocalServer server = new LocalServer(api, 0)) {
             var client = HttpClient.newHttpClient();
             String base = server.start();
@@ -53,7 +69,9 @@ public final class ApiTest {
                     "Trace plus terms must filter both hits and histogram");
             check(get(client,query+"q=trace:Key-2+absent",200).contains("\"total\":0,"),
                     "Trace without matching terms");
-            for (String bad : List.of("bad=value","limit=201","limit=0","from=4&to=2","compare=no",
+            check(get(client,query+"topServices=1&limit=1",200).contains("\"service\":\"shop\",\"total\":101,\"errors\":0"),
+                    "HTTP service counts");
+            for (String bad : List.of("topServices=0","topServices=21","topServices=bad","bad=value","limit=201","limit=0","from=4&to=2","compare=no",
                     "q=trace:+word","q=trace:bad%21+word","q=trace:Key-2+%21",
                     "from=a","q=a&q=b","q=%00","q=trace:","level=INVALID","q=" + "x".repeat(513)))
                 check(get(client,query+bad,400).contains("\"error\""),"error response");

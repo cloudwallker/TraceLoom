@@ -102,6 +102,11 @@ async function withServer(args, fn) {
     await withServer(['--file','examples/demo.tsv'],async url=>{
       await page.goto(url);
       await wait();
+      const leader = await click('#topServices button');
+      assert.equal(await page.locator('#service').inputValue(), 'gateway');
+      assert.equal(leader.total, 6);
+      assert.ok(leader.hits.every(row=>row.service==='gateway'));
+      assert.equal(await page.locator('#topServices').isVisible(),false);
       await action(()=>page.selectOption('#service','payments'));
       await action(()=>page.selectOption('#level','ERROR'));
       await page.fill('#q','支付 超时');

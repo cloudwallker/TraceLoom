@@ -70,6 +70,7 @@ curl "http://127.0.0.1:8180/api/search?q=trace%3A47553a7d8ebd488d&histogram=fals
 | from, to | Milliseconds, inclusive start and exclusive end. Defaults cover the entire snapshot |
 | limit | 1–200 rows, default 50, newest timestamp and largest ID first |
 | compare | Defaults to false. Enable to also run a pre-tokenized scan and compare counts and ordered results |
+| topServices | Optional, 1–20. Rank services by matching event count across all hits, then by name. Each row includes the matching ERROR count |
 | histogram | Defaults to true. Group all matches by level into up to 48 time buckets, one per millisecond for shorter windows |
 
 The response gives the exact `total` and the number of candidate rows `examined`, excluding boundary comparisons, skip searches and the separate histogram pass. `elapsedMicros` measures the indexed lookup. `histogramMicros` measures aggregation. `hits` contains the selected rows. Invalid arguments return HTTP 400. The API has no file upload or arbitrary file read endpoint.
@@ -106,3 +107,7 @@ python -B tools/http_bench.py --count 500000 --seed 20260608 --report .work/loca
 # After all six runs
 python -X utf8 -B tools/summarize.py .work/local
 ```
+
+## Find the busiest matching services
+
+With all services selected, the console shows the top five services for a normal search. Click a service to narrow the same search. With `examples/demo.tsv`, the unfiltered view shows six gateway events including one error. Try `/api/search?topServices=5&limit=1` to return one event while ranking all matches. Service counts and the histogram share one traversal, so `aggregationMicros` and `histogramMicros` refer to the same combined work when both are enabled. Use `histogram=false` for just the ranking.

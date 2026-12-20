@@ -251,3 +251,7 @@ pre { margin-bottom:20px; white-space:pre-wrap; padding:16px; background:var(--f
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none !important }
 }
+#topServices { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 16px; font-size:13px; border-top:1px solid var(--border) }
+#topServices button { max-width:100%; padding:6px 10px; border:1px solid var(--border); border-radius:6px; overflow-wrap:anywhere; background:var(--surface); flex-wrap:wrap }
+#topServices button:hover { border-color:var(--mint); color:var(--mint) }
+#topServices .errorCount { color:#ff9297 }

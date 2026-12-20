@@ -332,6 +332,22 @@
     el('count').textContent = number(result.total) + ' 条';
     el('examined').textContent = number(result.examined);
     el('elapsed').textContent = ms(result.elapsedMicros);
+    const ranking = el('topServices');
+    ranking.replaceChildren();
+    ranking.hidden = !result.topServices?.length;
+    if (!ranking.hidden) {
+      ranking.append(node('span', '命中最多的服务', 'muted'));
+      for (const {service, total, errors} of result.topServices) {
+        const button = node('button', service + ' · ' + number(total) + ' 条');
+        if (errors) button.append(node('span', number(errors) + ' 错误', 'errorCount'));
+        button.onclick = () => {
+          restore(query);
+          el('service').value = service;
+          search();
+        };
+        ranking.append(button);
+      }
+    }
     const scan = result.scan;
     el('compareRow').hidden = !scan;
     if (scan) {
@@ -378,6 +394,7 @@
         from, to, limit: nextLimit, compare: el('compare').checked,
         histogram: !query.q.startsWith('trace:')
       });
+      if (!query.service && !query.q.startsWith('trace:')) params.set('topServices', '5');
       const result = await get('/api/search?' + params, current.signal);
       if (current.signal.aborted) return;
       limit = nextLimit;

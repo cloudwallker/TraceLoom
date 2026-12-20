@@ -61,6 +61,7 @@ curl "http://127.0.0.1:8180/api/search?q=trace%3A47553a7d8ebd488d&histogram=fals
 | from、to | 毫秒时间戳，包含起点、不含终点。默认覆盖整个快照 |
 | limit | 1 至 200，默认 50，按时间和 ID 倒序返回 |
 | compare | 默认 false。开启后额外执行预分词全表扫描，返回扫描用时、检查行数和一致性 |
+| topServices | 可选，取 1–20。按所有命中日志的服务计数降序排列，数量相同按名称升序，另列命中中的 ERROR 条数 |
 | histogram | 默认 true。生成最多 48 个时间桶，分级统计所有命中。短于 48 毫秒时每毫秒一桶 |
 
 响应中的 `total` 为精确总数，`examined` 是检索过程检查的候选行数。它不含二分、跳跃比较及单独的直方图遍历。`elapsedMicros` 仅计索引查询，`histogramMicros` 另计聚合，`hits` 为返回事件。无效参数返回 HTTP 400。服务不提供任意文件读取或上传接口。
@@ -101,3 +102,7 @@ python -X utf8 -B tools/summarize.py .work/local
 ```
 
 [索引测试](src/test/java/loom/IndexTest.java) · [基准实现](src/main/java/loom/Benchmark.java) · [HTTP 验证](tools/http_bench.py)
+
+## 定位命中最多的服务
+
+普通检索选择全部服务时，控制台展示命中量前五的服务。点击其中一项即可在当前条件下筛选该服务。加载 `examples/demo.tsv` 后，默认可看到 gateway 的 6 条记录中有 1 条错误。调用 `/api/search?topServices=5&limit=1` 仅返回一条日志，排行仍统计所有命中。服务统计和直方图共用一次遍历，同时开启时 `aggregationMicros` 与 `histogramMicros` 表示同一段聚合耗时。只看排行可加 `histogram=false`。
