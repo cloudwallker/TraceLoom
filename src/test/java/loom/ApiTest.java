@@ -47,7 +47,14 @@ public final class ApiTest {
             String data = get(client,query+"q=trace%3AKey-2&compare=true&histogram=false",200);
             check(data.contains("\"id\":2,") && !data.contains("<b>") &&
                     !data.contains("histogram") && data.contains("\"equal\":true"), "escaping or compare");
+            String filtered = get(client,query+"q=trace%3AKey-2+%E6%B5%8B%E8%AF%95+b&compare=true",200);
+            check(filtered.contains("\"total\":1,") && filtered.contains("\"id\":2,") &&
+                    filtered.contains("\"equal\":true") && filtered.contains("\"INFO\":1,"),
+                    "Trace plus terms must filter both hits and histogram");
+            check(get(client,query+"q=trace:Key-2+absent",200).contains("\"total\":0,"),
+                    "Trace without matching terms");
             for (String bad : List.of("bad=value","limit=201","limit=0","from=4&to=2","compare=no",
+                    "q=trace:+word","q=trace:bad%21+word","q=trace:Key-2+%21",
                     "from=a","q=a&q=b","q=%00","q=trace:","level=INVALID","q=" + "x".repeat(513)))
                 check(get(client,query+bad,400).contains("\"error\""),"error response");
             get(client,base+"missing",404);

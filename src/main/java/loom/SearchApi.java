@@ -98,10 +98,6 @@ final class SearchApi {
         Map<String,String> p = parse(rawQuery);
         String text = p.getOrDefault("q", "");
         if (text.codePointCount(0, text.length()) > 512) throw new IllegalArgumentException("最多输入 512 个字符");
-        if (text.startsWith("trace:") && !text.substring(6).matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}"))
-            throw new IllegalArgumentException("请提供完整的 Trace ID");
-        if (!text.isEmpty() && Tokens.split(text).isEmpty())
-            throw new IllegalArgumentException("请至少输入一个有效词项");
         String level = p.getOrDefault("level", "");
         if (!level.isEmpty() && !LEVELS.contains(level)) throw new IllegalArgumentException("日志级别无效");
         long from = number(p, "from", first, 0, 4102444799999L);
@@ -109,6 +105,11 @@ final class SearchApi {
         if (from >= to) throw new IllegalArgumentException("结束时间必须晚于开始时间");
         int limit = (int) number(p, "limit", 50, 1, 200);
         Query q = new Query(text, p.getOrDefault("service",""), level, from, to, limit);
+        Query.Terms terms = q.terms();
+        if (terms.traceId() != null && !terms.traceId().matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}"))
+            throw new IllegalArgumentException("请提供完整的 Trace ID");
+        if (!terms.keywords().isEmpty() && Tokens.split(terms.keywords()).isEmpty())
+            throw new IllegalArgumentException("请至少输入一个有效词项");
         boolean compare = flag(p, "compare", false);
         boolean histogram = flag(p, "histogram", true);
 

@@ -110,6 +110,11 @@ async function withServer(args, fn) {
       await page.locator('.record').first().click();
       const t=await click('#trace');
       assert.ok(t.hits.every(e=>e.traceId===body.hits[0].traceId));
+      await page.fill('#q','trace:a420cafe01 支付 超时 retry');
+      const scoped = await click('#submit');
+      assert.deepEqual(scoped.hits.map(e=>e.id),[19]);
+      assert.equal(await page.locator('#timeline .event:visible').count(),1);
+      assert.equal(await page.locator('#trailLabel').textContent(),'追踪 a420cafe01');
     });
     assert.deepEqual(errors,[]);
     console.log('Browser OK: JAR + 500k events, drill-down, chart, mobile, UTF-8 TSV.');

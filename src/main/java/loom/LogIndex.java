@@ -108,8 +108,9 @@ public final class LogIndex {
         if (q.from() >= q.to()) return empty();
         int lo = lowerTime(q.from()), hi = lowerTime(q.to());
         if (lo == hi) return empty();
-        List<String> tokens = q.text().startsWith("trace:")
-                ? List.of(q.text().substring(5)) : Tokens.split(q.text());
+        Query.Terms terms = q.terms();
+        List<String> tokens = Tokens.split(terms.keywords());
+        if (terms.traceId() != null) tokens.add(":" + terms.traceId());
         int[] keys = new int[tokens.size() + (q.service().isEmpty() ? 0 : 1)
                 + (q.level().isEmpty() ? 0 : 1)];
         int n = 0;
@@ -177,8 +178,9 @@ public final class LogIndex {
 
     /** Full linear baseline. It never consults postings, time bounds or cursors to skip rows. */
     public Result scan(Query q) {
-        String trace = q.text().startsWith("trace:") ? q.text().substring(6) : null;
-        List<String> tokens = trace == null ? Tokens.split(q.text()) : List.of();
+        Query.Terms terms = q.terms();
+        String trace = terms.traceId();
+        List<String> tokens = Tokens.split(terms.keywords());
         int[] ids = new int[tokens.size()];
         for (int i = 0; i < ids.length; i++) ids[i] = words.getOrDefault(tokens.get(i), -1);
         ids = unique(ids);

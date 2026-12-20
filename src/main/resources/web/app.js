@@ -342,14 +342,14 @@
       el('ratio').textContent = scan.equal && result.elapsedMicros > 0
         ? '扫描 / 索引耗时 ' + (scan.elapsedMicros / result.elapsedMicros).toFixed(2) + '×' : '';
     }
-    const exact = /^trace:\S+$/.test(query.q);
+    const exact = query.q.startsWith('trace:');
     timelineObserver?.disconnect();
     el('graph').hidden = exact;
     el('timeline').hidden = !exact;
     el('plotLabel').textContent = exact ? '事件时间线' : '命中趋势';
     if (exact) {
       previous = previous || lastSearch;
-      el('trailLabel').textContent = '追踪 ' + query.q.slice(6);
+      el('trailLabel').textContent = '追踪 ' + query.q.slice(6).split(/\s/, 1)[0];
       el('trail').hidden = !previous;
       el('legend').replaceChildren(...types.map(type => levelKey(type, type)));
       drawTrace(result.hits);
